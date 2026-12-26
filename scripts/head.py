@@ -4,7 +4,7 @@ from sklearn.linear_model import Ridge
 from scipy.stats import spearmanr
 from sklearn.metrics import mean_squared_error
 
-MODEL = "8M"
+MODEL = "35M"
 train, valid, test = load_data()
 X_train = np.load(f"../data/emb_esm2_{MODEL}_train.npy")
 X_test = np.load(f"../data/emb_esm2_{MODEL}_test.npy")
