@@ -14,22 +14,43 @@ structure-dissimilarity benchmark rather than a random split.
 
 ## Results
 
-Test split (70% structure similarity). Ridge head with `alpha=1.0` held fixed across
-every row, so the sequence representation is the only variable.
+Test split (70% structure similarity). Ridge head throughout; `alpha` chosen by grid
+search on the validation split, independently for every row, so no row is favoured by an
+arbitrary hyperparameter.
 
-| Model | Params | Hidden dim | Spearman | RMSE (C) |
-|---|---|---|---|---|
-| Predict the median | - | - | - | 5.76 |
-| Ridge on length + AA composition | - | 21 | 0.4347 | 5.19 |
-| Frozen ESM-2 | 8M | 320 | 0.5863 | 4.63 |
-| Frozen ESM-2 | 35M | 480 | 0.6265 | 4.44 |
-| Frozen ESM-2 | 150M | 640 | | |
-| LoRA ESM-2 | 35M | 480 | | |
-| LoRA ESM-2 | 150M | 640 | | |
+![Frozen ESM-2 scaling](results/scaling.png)
 
-Frozen ESM-2 embeddings beat hand-built features by +0.15 Spearman at just 8M
-parameters, with no fine-tuning. Returns then diminish sharply: a 4.4x increase in
-model size (8M to 35M) buys +0.04, roughly a third of the previous jump.
+| Model | Params | Hidden dim | alpha | Spearman | RMSE (C) |
+|---|---|---|---|---|---|
+| Predict the median | - | - | - | - | 5.76 |
+| Ridge on length + 20 AA fractions | - | 21 | 10 | 0.4589 | 5.27 |
+| Frozen ESM-2 | 8M | 320 | 3.16 | 0.5717 | 4.70 |
+| Frozen ESM-2 | 35M | 480 | 10 | 0.6249 | 4.47 |
+| Frozen ESM-2 | 150M | 640 | 1.0 | **0.6407** | **4.35** |
+| LoRA ESM-2 | 35M | 480 | | | |
+| LoRA ESM-2 | 150M | 640 | | | |
+
+Frozen embeddings from an 8-million-parameter model beat hand-built sequence features by
++0.113 Spearman with no fine-tuning at all. Returns then diminish by roughly half at each
+step: +0.053 from 8M to 35M, +0.016 from 35M to 150M, despite each being a ~4x jump in
+parameters. Extrapolating, a 650M backbone would be worth on the order of +0.01 — which is
+the argument for spending the next compute on fine-tuning rather than on a larger frozen
+model.
+
+### Choosing alpha
+
+![Alpha selection curves](results/alpha_curves.png)
+
+Every representation shows the same shape: flat below alpha = 0.1, a broad peak between 1
+and 10, and a collapse past 100. The peak is wide enough that scores within the band differ
+by less than 0.01, so the selected value is a plateau rather than a sharp optimum. Larger
+models score higher at every alpha, not only at their best one.
+
+Tuning slightly *reduced* the two ESM-2 numbers that had been measured at alpha = 1.0
+(8M: 0.5863 -> 0.5717; 35M: 0.6265 -> 0.6249) and raised the hand-feature baseline
+(0.4347 -> 0.4589). The validation split is a different, harder sample than the test split,
+so its best alpha is not the test-optimal one. The tuned numbers are the ones reported:
+selecting a hyperparameter by test score is what a validation split exists to prevent.
 
 ## Pipeline
 
